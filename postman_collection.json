@@ -1,0 +1,60 @@
+{
+  "info": {
+    "name": "Fuel Route API",
+    "description": "Route + cheapest fuel stops (500-mile range, 10 mpg) between two US locations. Set the baseUrl variable if the server is not on localhost:8000.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [{"key": "baseUrl", "value": "http://127.0.0.1:8000"}],
+  "item": [
+    {
+      "name": "Health",
+      "request": {"method": "GET", "url": {"raw": "{{baseUrl}}/api/v1/health/", "host": ["{{baseUrl}}"], "path": ["api", "v1", "health", ""]}}
+    },
+    {
+      "name": "Plan: New York -> Los Angeles (GET)",
+      "request": {
+        "method": "GET",
+        "header": [{"key": "Accept", "value": "application/json"}],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/route-plan/?start=New York, NY&finish=Los Angeles, CA",
+          "host": ["{{baseUrl}}"], "path": ["api", "v1", "route-plan", ""],
+          "query": [{"key": "start", "value": "New York, NY"}, {"key": "finish", "value": "Los Angeles, CA"}]
+        }
+      }
+    },
+    {
+      "name": "Plan: Chicago -> Denver (POST JSON, no geometry)",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}, {"key": "Accept", "value": "application/json"}],
+        "body": {"mode": "raw", "raw": "{\n  \"start\": \"Chicago, IL\",\n  \"finish\": \"Denver, CO\",\n  \"include_geometry\": false\n}"},
+        "url": {"raw": "{{baseUrl}}/api/v1/route-plan/", "host": ["{{baseUrl}}"], "path": ["api", "v1", "route-plan", ""]}
+      }
+    },
+    {
+      "name": "Plan: coordinates, half tank, pure lowest cost",
+      "request": {
+        "method": "GET",
+        "header": [{"key": "Accept", "value": "application/json"}],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/route-plan/?start=32.7767,-96.7970&finish=33.7490,-84.3880&start_fuel_percent=50&stop_penalty=0",
+          "host": ["{{baseUrl}}"], "path": ["api", "v1", "route-plan", ""],
+          "query": [{"key": "start", "value": "32.7767,-96.7970"}, {"key": "finish", "value": "33.7490,-84.3880"},
+                    {"key": "start_fuel_percent", "value": "50"}, {"key": "stop_penalty", "value": "0"}]
+        }
+      }
+    },
+    {
+      "name": "Error: unknown city (400 with suggestion)",
+      "request": {
+        "method": "GET",
+        "header": [{"key": "Accept", "value": "application/json"}],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/route-plan/?start=Albuquerqe, NM&finish=Dallas, TX",
+          "host": ["{{baseUrl}}"], "path": ["api", "v1", "route-plan", ""],
+          "query": [{"key": "start", "value": "Albuquerqe, NM"}, {"key": "finish", "value": "Dallas, TX"}]
+        }
+      }
+    }
+  ]
+}

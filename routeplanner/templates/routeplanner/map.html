@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>{% if plan %}{{ plan.start.label }} → {{ plan.finish.label }} · Fuel plan{% else %}Fuel plan{% endif %}</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    html, body { margin: 0; height: 100%; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #1d1d1f; }
+    #map { position: absolute; inset: 0; }
+    .panel { position: absolute; z-index: 1000; top: 12px; left: 56px; max-width: 360px; max-height: calc(100% - 48px);
+             overflow: auto; background: #fff; border-radius: 10px; box-shadow: 0 2px 12px rgba(0,0,0,.18); padding: 14px 16px; }
+    h1 { font-size: 16px; margin: 0 0 4px; } .sub { color: #5f6368; font-size: 13px; margin-bottom: 10px; }
+    .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+    .kpi { background: #f4f6f8; border-radius: 8px; padding: 6px 8px; } .kpi b { display: block; font-size: 16px; }
+    .kpi span { font-size: 11px; color: #5f6368; }
+    ol { padding-left: 18px; margin: 0; font-size: 13px; } li { margin-bottom: 6px; } .muted { color: #5f6368; }
+    .error { position: absolute; inset: 0; display: grid; place-items: center; font-size: 15px; padding: 24px; }
+  </style>
+</head>
+<body>
+{% if error %}
+  <div class="error"><div><h1>Could not plan this trip</h1><p>{{ error }}</p></div></div>
+{% else %}
+  <div id="map"></div>
+  <div class="panel">
+    <h1>{{ plan.start.label }} → {{ plan.finish.label }}</h1>
+    <div class="sub">{{ plan.route.distance_miles }} mi · {{ plan.route.duration_hours }} h driving · {{ plan.vehicle.range_miles|floatformat:0 }} mi range · {{ plan.vehicle.mpg|floatformat:0 }} mpg</div>
+    <div class="kpis">
+      <div class="kpi"><b>${{ plan.summary.total_fuel_cost|floatformat:2 }}</b><span>total fuel cost</span></div>
+      <div class="kpi"><b>{{ plan.summary.number_of_stops }}</b><span>fuel stops</span></div>
+      <div class="kpi"><b>{{ plan.summary.total_gallons_purchased|floatformat:1 }}</b><span>gallons</span></div>
+    </div>
+    <ol>
+      {% for s in plan.fuel_stops %}
+        <li><b>{{ s.station.name }}</b> — {{ s.station.city }}, {{ s.station.state }}<br>
+          <span class="muted">mile {{ s.mile_marker }} · ${{ s.price_per_gallon }}/gal · {{ s.gallons }} gal · ${{ s.cost }}</span></li>
+      {% endfor %}
+    </ol>
+  </div>
+  {{ plan|json_script:"plan-data" }}
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const plan = JSON.parse(document.getElementById("plan-data").textContent);
+    const map = L.map("map");
+    // Two free basemaps, no API keys. OpenStreetMap is the default; Esri is a fallback
+    // the viewer can switch to (top-right control) if a tile server is unavailable.
+    const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    });
+    const esri = L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+      { maxZoom: 19, attribution: "Tiles &copy; Esri" });
+    osm.addTo(map);
+    L.control.layers({ "OpenStreetMap": osm, "Esri streets": esri }, null, { position: "topright" }).addTo(map);
+    const line = L.polyline(plan.route.geometry.coordinates.map(([lon, lat]) => [lat, lon]),
+      { color: "#1a73e8", weight: 5, opacity: 0.85 }).addTo(map);
+    const pin = (lat, lon, color, label) => L.circleMarker([lat, lon], { radius: 9, color: "#fff", weight: 2,
+      fillColor: color, fillOpacity: 1 }).bindPopup(label).addTo(map);
+    pin(plan.start.lat, plan.start.lon, "#188038", "<b>Start</b><br>" + plan.start.label);
+    pin(plan.finish.lat, plan.finish.lon, "#d93025", "<b>Finish</b><br>" + plan.finish.label);
+    plan.fuel_stops.forEach(s => {
+      L.marker([s.station.lat, s.station.lon], { title: s.station.name }).bindPopup(
+        `<b>Stop ${s.stop}: ${s.station.name}</b><br>${s.station.address}, ${s.station.city}, ${s.station.state}` +
+        `<br>Mile ${s.mile_marker} · $${s.price_per_gallon}/gal<br>${s.gallons} gal · <b>$${s.cost}</b>`).addTo(map);
+    });
+    map.fitBounds(line.getBounds(), { paddingTopLeft: [420, 30], paddingBottomRight: [30, 30] });
+  </script>
+{% endif %}
+</body>
+</html>

@@ -6,6 +6,9 @@ A Django REST API that takes a start and finish location in the USA and returns:
 - the **cheapest places to refuel** along it, for a vehicle with a **500-mile range** at **10 mpg**,
 - the **total fuel cost** of the trip.
 
+<img width="1917" height="911" alt="Route map: New York to Los Angeles with optimal fuel stops" src="https://github.com/user-attachments/assets/6ef4ef41-6c4a-4443-a082-87330d053802" />
+
+
 Fuel prices come from the provided file (`data/fuel_prices.csv`). Routing uses the free
 [OSRM](https://project-osrm.org/) public server, which needs no API key. [OpenRouteService](https://openrouteservice.org/)
 is supported as an alternative.
